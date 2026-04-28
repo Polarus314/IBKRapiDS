@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IBKR 期权到期结构图</title>
+  <style>
+    :root {
+      --bg-top: #111723;
+      --bg-bottom: #1a2436;
+      --panel: rgba(17, 24, 39, 0.74);
+      --panel-border: rgba(209, 218, 255, 0.15);
+      --text-main: #eef3ff;
+      --text-dim: #b8c3da;
+      --call-strong: #d98f94;
+      --call-soft: #f4d6d8;
+      --put-strong: #8aa8e0;
+      --put-soft: #d7e2fa;
+      --strike: #e7ddb3;
+      --accent: #f7d684;
+      --danger: #ffb4b4;
+      --shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+      --radius: 22px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Avenir Next", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+      color: var(--text-main);
+      background:
+        radial-gradient(circle at top left, rgba(248, 199, 154, 0.12), transparent 30%),
+        radial-gradient(circle at top right, rgba(125, 155, 222, 0.18), transparent 28%),
+        linear-gradient(160deg, var(--bg-top), var(--bg-bottom));
+    }
+
+    .page {
+      width: min(1500px, calc(100vw - 32px));
+      margin: 0 auto;
+      padding: 28px 0 40px;
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.6fr) minmax(280px, 0.9fr);
+      gap: 18px;
+      align-items: stretch;
+      margin-bottom: 18px;
+    }
+
+    .hero-panel,
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+    }
+
+    .hero-copy {
+      padding: 28px 30px;
+    }
+
+    .eyebrow {
+      margin: 0 0 10px;
+      color: var(--accent);
+      letter-spacing: 0.18em;
+      font-size: 12px;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(32px, 4vw, 48px);
+      line-height: 1.02;
+      letter-spacing: -0.03em;
+    }
+
+    .hero-copy p:last-child {
+      margin-bottom: 0;
+    }
+
+    .subcopy {
+      margin: 14px 0 0;
+      max-width: 760px;
+      color: var(--text-dim);
+      font-size: 16px;
+      line-height: 1.65;
+    }
+
+    .hero-meta {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1px;
+      overflow: hidden;
+    }
+
+    .metric {
+      padding: 22px;
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .metric-label {
+      display: block;
+      margin-bottom: 10px;
+      color: var(--text-dim);
+      font-size: 13px;
+    }
+
+    .metric-value {
+      display: block;
+      font-size: clamp(20px, 2.5vw, 28px);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: end;
+      padding: 18px 20px;
+      margin-bottom: 18px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 260px;
+      flex: 1 1 320px;
+    }
+
+    .field span {
+      color: var(--text-dim);
+      font-size: 13px;
+    }
+
+    select,
+    button {
+      height: 46px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font: inherit;
+    }
+
+    select {
+      padding: 0 14px;
+      color: var(--text-main);
+      background: rgba(10, 14, 24, 0.76);
+    }
+
+    button {
+      padding: 0 20px;
+      cursor: pointer;
+      font-weight: 700;
+      color: #151b29;
+      background: linear-gradient(135deg, #f8d58b, #f0c269);
+      transition: transform 140ms ease, box-shadow 140ms ease;
+      box-shadow: 0 14px 28px rgba(240, 194, 105, 0.22);
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 18px 32px rgba(240, 194, 105, 0.28);
+    }
+
+    button:disabled,
+    select:disabled {
+      cursor: wait;
+      opacity: 0.72;
+    }
+
+    .status {
+      min-height: 22px;
+      color: var(--text-dim);
+      font-size: 14px;
+      align-self: center;
+      padding-bottom: 10px;
+    }
+
+    .status.error {
+      color: var(--danger);
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .panel-card {
+      padding: 18px 20px 20px;
+      min-height: 170px;
+    }
+
+    .panel-card h2 {
+      margin: 0 0 12px;
+      font-size: 18px;
+      letter-spacing: -0.02em;
+    }
+
+    .chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      min-height: 34px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.05);
+      font-size: 13px;
+      color: var(--text-main);
+    }
+
+    .chip.call {
+      background: rgba(217, 143, 148, 0.16);
+      border-color: rgba(217, 143, 148, 0.3);
+    }
+
+    .chip.put {
+      background: rgba(138, 168, 224, 0.16);
+      border-color: rgba(138, 168, 224, 0.3);
+    }
+
+    .message-list {
+      display: grid;
+      gap: 10px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .message-list li {
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-dim);
+      line-height: 1.5;
+      word-break: break-word;
+    }
+
+    .message-list li.warning {
+      background: rgba(255, 180, 180, 0.12);
+      color: #ffd3d3;
+    }
+
+    .holdings-panel {
+      padding: 20px;
+      margin-bottom: 18px;
+      border: 1px solid rgba(247, 214, 132, 0.2);
+      background:
+        linear-gradient(135deg, rgba(247, 214, 132, 0.12), rgba(255, 255, 255, 0.03)),
+        rgba(17, 24, 39, 0.78);
+    }
+
+    .holdings-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: end;
+      margin-bottom: 16px;
+    }
+
+    .holdings-title {
+      margin: 0;
+      font-size: 24px;
+      letter-spacing: -0.03em;
+    }
+
+    .holdings-subtitle {
+      margin-top: 6px;
+      color: var(--text-dim);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .holdings-badge {
+      display: inline-flex;
+      align-items: center;
+      min-height: 38px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(247, 214, 132, 0.18);
+      border: 1px solid rgba(247, 214, 132, 0.3);
+      color: #ffe8b1;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .holdings-empty {
+      padding: 18px 16px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-dim);
+      line-height: 1.6;
+    }
+
+    .holding-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 14px;
+    }
+
+    .holding-card {
+      padding: 18px;
+      border-radius: 20px;
+      border: 1px solid rgba(247, 214, 132, 0.16);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.03)),
+        rgba(12, 18, 30, 0.82);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+
+    .holding-card-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: start;
+      margin-bottom: 14px;
+    }
+
+    .holding-name {
+      margin: 0;
+      font-size: 20px;
+      letter-spacing: -0.03em;
+    }
+
+    .holding-meta {
+      margin-top: 6px;
+      color: var(--text-dim);
+      font-size: 13px;
+      line-height: 1.5;
+      word-break: break-word;
+    }
+
+    .holding-type {
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(138, 168, 224, 0.16);
+      border: 1px solid rgba(138, 168, 224, 0.28);
+      color: #dbe7ff;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .holding-stats {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .holding-stat {
+      padding: 12px 13px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .holding-stat-label {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--text-dim);
+      font-size: 12px;
+    }
+
+    .holding-stat-value {
+      display: block;
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      word-break: break-word;
+    }
+
+    .matrix-panel {
+      padding: 18px;
+    }
+
+    .matrix-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: end;
+      padding: 2px 4px 16px;
+    }
+
+    .matrix-header h2 {
+      margin: 0;
+      font-size: 28px;
+      letter-spacing: -0.03em;
+    }
+
+    .matrix-subtitle {
+      color: var(--text-dim);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .table-wrap {
+      overflow: auto;
+      border-radius: 18px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(6, 10, 18, 0.35);
+    }
+
+    table {
+      width: 100%;
+      min-width: 980px;
+      border-collapse: separate;
+      border-spacing: 0;
+    }
+
+    th,
+    td {
+      padding: 12px 10px;
+      border-right: 1px solid rgba(79, 94, 122, 0.22);
+      border-bottom: 1px solid rgba(79, 94, 122, 0.22);
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    thead th {
+      font-weight: 700;
+    }
+
+    .group-call {
+      background: rgba(217, 143, 148, 0.88);
+      color: #241013;
+    }
+
+    .group-put {
+      background: rgba(138, 168, 224, 0.86);
+      color: #14233f;
+    }
+
+    .group-strike {
+      background: rgba(231, 221, 179, 0.88);
+      color: #302813;
+    }
+
+    .sub-call,
+    .call-notional,
+    .call-total {
+      background: rgba(250, 228, 230, 0.98);
+      color: #281113;
+    }
+
+    .sub-put,
+    .put-notional,
+    .put-total {
+      background: rgba(228, 237, 255, 0.98);
+      color: #0f2546;
+    }
+
+    .strike-cell,
+    .strike-total {
+      background: rgba(242, 235, 204, 0.98);
+      color: #2a2312;
+      font-weight: 700;
+    }
+
+    .qty-call,
+    .qty-put {
+      position: relative;
+      font-weight: 700;
+    }
+
+    .qty-call {
+      background: rgba(244, 214, 216, 0.7);
+      color: #311316;
+    }
+
+    .qty-put {
+      background: rgba(215, 226, 250, 0.72);
+      color: #132a4d;
+    }
+
+    .qty-zero {
+      color: rgba(54, 65, 83, 0.4);
+    }
+
+    tfoot td {
+      font-weight: 800;
+      position: sticky;
+      bottom: 0;
+      z-index: 1;
+      box-shadow: 0 -8px 18px rgba(0, 0, 0, 0.12);
+    }
+
+    .empty-state {
+      display: none;
+      padding: 42px 24px 26px;
+      text-align: center;
+      color: var(--text-dim);
+    }
+
+    .empty-state.show {
+      display: block;
+    }
+
+    .footnote {
+      margin-top: 14px;
+      color: var(--text-dim);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    @media (max-width: 1100px) {
+      .hero,
+      .meta-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .hero-meta {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 720px) {
+      .page {
+        width: min(100vw - 18px, 100%);
+        padding: 14px 0 24px;
+      }
+
+      .hero-copy,
+      .panel-card,
+      .holdings-panel,
+      .matrix-panel,
+      .controls {
+        padding-left: 16px;
+        padding-right: 16px;
+      }
+
+      .hero-meta {
+        grid-template-columns: 1fr;
+      }
+
+      th,
+      td {
+        padding: 10px 8px;
+        font-size: 13px;
+      }
+
+      .holding-stats {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <section class="hero">
+      <div class="hero-panel hero-copy">
+        <p class="eyebrow">IBKR Option Matrix</p>
+        <h1>期权到期结构图</h1>
+        <p class="subcopy">
+          按持仓标的筛选后，矩阵会以到期日为横轴、行权价为纵轴展示该标的的 Call 与 Put 数量分布。
+          最左侧和最右侧分别给出按 “持仓数量 × 乘数 × 行权价” 计算的 Call / Put 货值，底部显示各列加总。
+        </p>
+      </div>
+      <div class="hero-panel hero-meta">
+        <div class="metric">
+          <span class="metric-label">最新快照</span>
+          <span class="metric-value" id="fetchedAt">等待连接</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">子账户数量</span>
+          <span class="metric-value" id="accountCount">0</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">可筛选标的</span>
+          <span class="metric-value" id="underlyingCount">0</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">当前矩阵行数</span>
+          <span class="metric-value" id="rowCount">0</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel controls">
+      <label class="field">
+        <span>持仓标的</span>
+        <select id="underlyingSelect" disabled>
+          <option>正在加载...</option>
+        </select>
+      </label>
+      <button id="refreshBtn" type="button">刷新持仓</button>
+      <div class="status" id="statusText">正在连接 IBKR 并读取持仓...</div>
+    </section>
+
+    <section class="meta-grid">
+      <div class="panel panel-card">
+        <h2>账户范围</h2>
+        <div class="chip-list" id="accountChips"></div>
+      </div>
+      <div class="panel panel-card">
+        <h2>当前标的汇总</h2>
+        <div class="chip-list" id="summaryChips"></div>
+      </div>
+      <div class="panel panel-card">
+        <h2>状态与提示</h2>
+        <ul class="message-list" id="messageList"></ul>
+      </div>
+    </section>
+
+    <section class="panel holdings-panel">
+      <div class="holdings-header">
+        <div>
+          <h2 class="holdings-title">标的底层持仓</h2>
+          <div class="holdings-subtitle" id="holdingSubtitle">这里会展示当前筛选标的对应的底层持仓合约、数量、最新价和货值。</div>
+        </div>
+        <div class="holdings-badge" id="holdingBadge">等待数据</div>
+      </div>
+      <div class="holding-grid" id="holdingGrid"></div>
+      <div class="holdings-empty" id="holdingEmpty" hidden>当前标的没有可展示的底层持仓。</div>
+    </section>
+
+    <section class="panel matrix-panel">
+      <div class="matrix-header">
+        <div>
+          <h2 id="matrixTitle">等待数据</h2>
+          <div class="matrix-subtitle" id="matrixSubtitle">尚未获取到可视化矩阵数据。</div>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table id="matrixTable"></table>
+      </div>
+      <div class="empty-state" id="emptyState"></div>
+      <div class="footnote">
+        说明：货值按 “持仓数量 × 乘数 × 行权价” 计算。若直接打开本地 HTML 文件，请先启动后端服务并保持默认地址
+        `http://127.0.0.1:8080`，页面会自动访问该接口。
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const API_BASE = window.location.protocol === "file:" ? "http://127.0.0.1:8080" : "";
+    const API_URL = `${API_BASE}/api/option-matrix`;
+
+    const state = {
+      loading: false,
+      selectedUnderlying: "",
+      snapshot: null,
+    };
+
+    const els = {
+      fetchedAt: document.getElementById("fetchedAt"),
+      accountCount: document.getElementById("accountCount"),
+      underlyingCount: document.getElementById("underlyingCount"),
+      rowCount: document.getElementById("rowCount"),
+      underlyingSelect: document.getElementById("underlyingSelect"),
+      refreshBtn: document.getElementById("refreshBtn"),
+      statusText: document.getElementById("statusText"),
+      accountChips: document.getElementById("accountChips"),
+      summaryChips: document.getElementById("summaryChips"),
+      messageList: document.getElementById("messageList"),
+      holdingSubtitle: document.getElementById("holdingSubtitle"),
+      holdingBadge: document.getElementById("holdingBadge"),
+      holdingGrid: document.getElementById("holdingGrid"),
+      holdingEmpty: document.getElementById("holdingEmpty"),
+      matrixTitle: document.getElementById("matrixTitle"),
+      matrixSubtitle: document.getElementById("matrixSubtitle"),
+      matrixTable: document.getElementById("matrixTable"),
+      emptyState: document.getElementById("emptyState"),
+    };
+
+    function setStatus(message, isError = false) {
+      els.statusText.textContent = message;
+      els.statusText.classList.toggle("error", isError);
+    }
+
+    function setLoading(loading) {
+      state.loading = loading;
+      els.refreshBtn.disabled = loading;
+      els.underlyingSelect.disabled = loading || els.underlyingSelect.options.length === 0;
+    }
+
+    function formatDateTime(value) {
+      if (!value) return "未获取";
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return value;
+      return new Intl.DateTimeFormat("zh-CN", {
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false,
+      }).format(date);
+    }
+
+    function formatExpiry(value) {
+      if (!value) return "";
+      const parts = String(value).split("-");
+      if (parts.length === 3) {
+        return `${parts[0].slice(2)}/${Number(parts[1])}/${Number(parts[2])}`;
+      }
+      return value;
+    }
+
+    function formatNumber(value, options = {}) {
+      const numeric = Number(value);
+      if (!Number.isFinite(numeric)) return "-";
+      return new Intl.NumberFormat("zh-CN", {
+        minimumFractionDigits: options.minimumFractionDigits ?? 0,
+        maximumFractionDigits: options.maximumFractionDigits ?? 2,
+      }).format(numeric);
+    }
+
+    function formatQuantity(value, keepZero = false) {
+      const numeric = Number(value);
+      if (!Number.isFinite(numeric)) return "";
+      if (numeric === 0 && !keepZero) return "";
+      return formatNumber(numeric, { maximumFractionDigits: 2 });
+    }
+
+    function formatMoney(value) {
+      return formatNumber(value, { maximumFractionDigits: 2 });
+    }
+
+    function clearElement(element) {
+      element.innerHTML = "";
+    }
+
+    function appendChip(container, label, className = "") {
+      const chip = document.createElement("div");
+      chip.className = `chip ${className}`.trim();
+      chip.textContent = label;
+      container.appendChild(chip);
+    }
+
+    function appendHoldingCard(container, current, item) {
+      const card = document.createElement("article");
+      card.className = "holding-card";
+
+      const head = document.createElement("div");
+      head.className = "holding-card-head";
+
+      const headCopy = document.createElement("div");
+      const title = document.createElement("h3");
+      title.className = "holding-name";
+      title.textContent = item.local_symbol || current.underlying;
+      const meta = document.createElement("div");
+      meta.className = "holding-meta";
+      const monthLabel = item.contract_month ? `到期/月 ${item.contract_month}` : "无合约月份";
+      meta.textContent = `${monthLabel} · 账户 ${item.account} · ${item.currency || "-"} ${item.exchange || "-"}`;
+      headCopy.appendChild(title);
+      headCopy.appendChild(meta);
+
+      const type = document.createElement("div");
+      type.className = "holding-type";
+      type.textContent = item.sec_type || "N/A";
+
+      head.appendChild(headCopy);
+      head.appendChild(type);
+      card.appendChild(head);
+
+      const stats = document.createElement("div");
+      stats.className = "holding-stats";
+
+      const entries = [
+        ["数量", formatQuantity(item.quantity, true)],
+        ["最新价", item.last_price == null ? "待获取" : formatNumber(item.last_price, { maximumFractionDigits: 4 })],
+        ["货值", item.market_value == null ? "待获取" : formatMoney(item.market_value)],
+        ["合约乘数", item.multiplier || "-"],
+      ];
+
+      entries.forEach(([label, value]) => {
+        const stat = document.createElement("div");
+        stat.className = "holding-stat";
+        const statLabel = document.createElement("span");
+        statLabel.className = "holding-stat-label";
+        statLabel.textContent = label;
+        const statValue = document.createElement("span");
+        statValue.className = "holding-stat-value";
+        statValue.textContent = value;
+        stat.appendChild(statLabel);
+        stat.appendChild(statValue);
+        stats.appendChild(stat);
+      });
+
+      card.appendChild(stats);
+      container.appendChild(card);
+    }
+
+    function renderAccounts(data) {
+      clearElement(els.accountChips);
+      const accounts = data.selected_accounts && data.selected_accounts.length
+        ? data.selected_accounts
+        : data.managed_accounts;
+
+      if (!accounts || accounts.length === 0) {
+        appendChip(els.accountChips, "暂无账户信息");
+        return;
+      }
+
+      accounts.forEach((account) => appendChip(els.accountChips, account));
+    }
+
+    function renderMessages(data) {
+      clearElement(els.messageList);
+
+      const notices = Array.isArray(data.notices) ? data.notices : [];
+      const warnings = Array.isArray(data.warnings) ? data.warnings : [];
+
+      if (notices.length === 0 && warnings.length === 0) {
+        const item = document.createElement("li");
+        item.textContent = "当前没有额外提示。";
+        els.messageList.appendChild(item);
+        return;
+      }
+
+      notices.forEach((message) => {
+        const item = document.createElement("li");
+        item.textContent = message;
+        els.messageList.appendChild(item);
+      });
+
+      warnings.forEach((message) => {
+        const item = document.createElement("li");
+        item.className = "warning";
+        item.textContent = message;
+        els.messageList.appendChild(item);
+      });
+    }
+
+    function renderUnderlyingOptions(data) {
+      const items = Array.isArray(data.underlyings) ? data.underlyings : [];
+      clearElement(els.underlyingSelect);
+
+      if (items.length === 0) {
+        const option = document.createElement("option");
+        option.value = "";
+        option.textContent = "暂无期权持仓";
+        els.underlyingSelect.appendChild(option);
+        els.underlyingSelect.disabled = true;
+        return;
+      }
+
+      items.forEach((item) => {
+        const option = document.createElement("option");
+        option.value = item.underlying;
+        option.textContent = `${item.underlying} · Call ${formatQuantity(item.call_quantity_total, true)} / Put ${formatQuantity(item.put_quantity_total, true)}`;
+        option.selected = item.underlying === data.selected_underlying;
+        els.underlyingSelect.appendChild(option);
+      });
+
+      els.underlyingSelect.disabled = state.loading;
+    }
+
+    function renderSummary(data) {
+      clearElement(els.summaryChips);
+      const current = (data.underlyings || []).find((item) => item.underlying === data.selected_underlying);
+      const matrix = data.matrix;
+
+      if (!current || !matrix) {
+        appendChip(els.summaryChips, "等待标的选择");
+        return;
+      }
+
+      appendChip(els.summaryChips, `合约条数 ${current.contract_count}`);
+      appendChip(els.summaryChips, `Call 持仓 ${formatQuantity(current.call_quantity_total, true)}`, "call");
+      appendChip(els.summaryChips, `Put 持仓 ${formatQuantity(current.put_quantity_total, true)}`, "put");
+      appendChip(els.summaryChips, `Call 到期 ${matrix.call_expiries.length}`);
+      appendChip(els.summaryChips, `Put 到期 ${matrix.put_expiries.length}`);
+      appendChip(els.summaryChips, `行权价档位 ${matrix.strike_count}`);
+
+      if ((current.underlying_position_contract_count || 0) === 0) {
+        appendChip(els.summaryChips, "标的持仓 0");
+        appendChip(els.summaryChips, "标的货值 0");
+        return;
+      }
+
+      appendChip(
+        els.summaryChips,
+        `标的持仓 ${formatQuantity(current.underlying_position_quantity_total, true)}`
+      );
+      appendChip(
+        els.summaryChips,
+        `标的货值 ${
+          current.underlying_market_value_total == null
+            ? "待获取"
+            : formatMoney(current.underlying_market_value_total)
+        }`
+      );
+      appendChip(
+        els.summaryChips,
+        `标的合约 ${current.underlying_position_contract_count}`
+      );
+
+      if (current.underlying_last_price != null) {
+        appendChip(
+          els.summaryChips,
+          `标的最新价 ${formatNumber(current.underlying_last_price, { maximumFractionDigits: 4 })}`
+        );
+      } else if ((current.underlying_price_count || 0) > 0) {
+        appendChip(els.summaryChips, `最新价已获取 ${current.underlying_price_count} 条`);
+      } else {
+        appendChip(els.summaryChips, "最新价待获取");
+      }
+    }
+
+    function renderUnderlyingHoldings(data) {
+      clearElement(els.holdingGrid);
+      const current = (data.underlyings || []).find((item) => item.underlying === data.selected_underlying);
+
+      if (!current) {
+        els.holdingBadge.textContent = "等待数据";
+        els.holdingSubtitle.textContent = "这里会展示当前筛选标的对应的底层持仓合约、数量、最新价和货值。";
+        els.holdingEmpty.hidden = false;
+        els.holdingEmpty.textContent = "尚未加载到当前标的的底层持仓。";
+        return;
+      }
+
+      const holdings = Array.isArray(current.underlying_positions) ? current.underlying_positions : [];
+      els.holdingBadge.textContent = `${current.underlying} · ${holdings.length} 笔持仓`;
+      els.holdingSubtitle.textContent =
+        `当前标的总持仓 ${formatQuantity(current.underlying_position_quantity_total, true)}，总货值 ${
+          current.underlying_market_value_total == null
+            ? "待获取"
+            : formatMoney(current.underlying_market_value_total)
+        }。`;
+
+      if (holdings.length === 0) {
+        els.holdingEmpty.hidden = false;
+        els.holdingEmpty.textContent = "当前标的没有底层持仓，只有期权结构。";
+        return;
+      }
+
+      els.holdingEmpty.hidden = true;
+      holdings.forEach((item) => appendHoldingCard(els.holdingGrid, current, item));
+    }
+
+    function createCell(tagName, text, className) {
+      const cell = document.createElement(tagName);
+      cell.className = className;
+      cell.textContent = text;
+      return cell;
+    }
+
+    function quantityCell(value, sideClass, keepZero = false) {
+      const numeric = Number(value || 0);
+      const cell = createCell("td", formatQuantity(numeric, keepZero), sideClass);
+      if (numeric === 0 && !keepZero) {
+        cell.classList.add("qty-zero");
+      }
+      return cell;
+    }
+
+    function renderMatrix(data) {
+      const matrix = data.matrix;
+      clearElement(els.matrixTable);
+
+      if (!matrix) {
+        els.matrixTitle.textContent = "暂无矩阵数据";
+        els.matrixSubtitle.textContent = "当前筛选范围内没有可展示的期权持仓。";
+        els.emptyState.textContent = "没有找到期权持仓。请确认 IBKR 已连接、子账户筛选无误，或重新刷新数据。";
+        els.emptyState.classList.add("show");
+        els.rowCount.textContent = "0";
+        return;
+      }
+
+      els.emptyState.classList.remove("show");
+      els.matrixTitle.textContent = `${matrix.underlying} 到期结构`;
+      els.matrixSubtitle.textContent =
+        `账户 ${matrix.accounts.length} 个，Call 到期 ${matrix.call_expiries.length} 个，Put 到期 ${matrix.put_expiries.length} 个，行权价 ${matrix.strike_count} 档。`;
+      els.rowCount.textContent = String(matrix.row_count || 0);
+
+      const displayCallExpiries = [...matrix.call_expiries].reverse();
+      const displayPutExpiries = [...matrix.put_expiries];
+
+      const table = els.matrixTable;
+      const thead = document.createElement("thead");
+      const headerGroup = document.createElement("tr");
+      headerGroup.appendChild(createCell("th", "CALL", "group-call"));
+      headerGroup.lastChild.colSpan = displayCallExpiries.length + 1;
+      headerGroup.appendChild(createCell("th", "行权价", "group-strike"));
+      headerGroup.appendChild(createCell("th", "PUT", "group-put"));
+      headerGroup.lastChild.colSpan = displayPutExpiries.length + 1;
+      thead.appendChild(headerGroup);
+
+      const headerDetail = document.createElement("tr");
+      headerDetail.appendChild(createCell("th", "货值", "sub-call"));
+      displayCallExpiries.forEach((expiry) => {
+        headerDetail.appendChild(createCell("th", formatExpiry(expiry), "sub-call"));
+      });
+      headerDetail.appendChild(createCell("th", "行权价", "group-strike"));
+      displayPutExpiries.forEach((expiry) => {
+        headerDetail.appendChild(createCell("th", formatExpiry(expiry), "sub-put"));
+      });
+      headerDetail.appendChild(createCell("th", "货值", "sub-put"));
+      thead.appendChild(headerDetail);
+      table.appendChild(thead);
+
+      const tbody = document.createElement("tbody");
+      matrix.rows.forEach((row) => {
+        const tr = document.createElement("tr");
+        tr.appendChild(createCell("td", formatMoney(row.call_notional), "call-notional"));
+        [...row.call_quantities].reverse().forEach((quantity) => {
+          tr.appendChild(quantityCell(quantity, "qty-call"));
+        });
+        tr.appendChild(createCell("td", formatQuantity(row.strike, true), "strike-cell"));
+        row.put_quantities.forEach((quantity) => {
+          tr.appendChild(quantityCell(quantity, "qty-put"));
+        });
+        tr.appendChild(createCell("td", formatMoney(row.put_notional), "put-notional"));
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);
+
+      const tfoot = document.createElement("tfoot");
+      const totals = document.createElement("tr");
+      totals.appendChild(createCell("td", formatMoney(matrix.totals.call_notional), "call-total"));
+      [...matrix.totals.call_quantities].reverse().forEach((quantity) => {
+        totals.appendChild(quantityCell(quantity, "qty-call", true));
+      });
+      totals.appendChild(createCell("td", "总和", "strike-total"));
+      matrix.totals.put_quantities.forEach((quantity) => {
+        totals.appendChild(quantityCell(quantity, "qty-put", true));
+      });
+      totals.appendChild(createCell("td", formatMoney(matrix.totals.put_notional), "put-total"));
+      tfoot.appendChild(totals);
+      table.appendChild(tfoot);
+    }
+
+    function renderSnapshot(data) {
+      state.snapshot = data;
+      state.selectedUnderlying = data.selected_underlying || "";
+
+      els.fetchedAt.textContent = formatDateTime(data.fetched_at);
+      els.accountCount.textContent = String((data.selected_accounts || data.managed_accounts || []).length);
+      els.underlyingCount.textContent = String((data.underlyings || []).length);
+
+      renderUnderlyingOptions(data);
+      renderAccounts(data);
+      renderMessages(data);
+      renderSummary(data);
+      renderUnderlyingHoldings(data);
+      renderMatrix(data);
+    }
+
+    async function loadSnapshot({ refresh = false, underlying = null } = {}) {
+      const query = new URLSearchParams();
+      const nextUnderlying = underlying ?? state.selectedUnderlying;
+
+      if (nextUnderlying) {
+        query.set("underlying", nextUnderlying);
+      }
+      if (refresh) {
+        query.set("refresh", "1");
+      }
+
+      setLoading(true);
+      setStatus(refresh ? "正在刷新 IBKR 持仓..." : "正在读取 IBKR 持仓...");
+
+      try {
+        const response = await fetch(`${API_URL}?${query.toString()}`, { cache: "no-store" });
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || "后端接口返回异常。");
+        }
+
+        renderSnapshot(data);
+        const label = data.selected_underlying ? `已加载 ${data.selected_underlying}` : "已加载持仓快照";
+        setStatus(`${label} · 更新时间 ${formatDateTime(data.fetched_at)}`);
+      } catch (error) {
+        renderSnapshot({
+          fetched_at: "",
+          managed_accounts: [],
+          selected_accounts: [],
+          notices: [],
+          warnings: [error.message || "无法连接后端接口。"],
+          underlyings: [],
+          selected_underlying: "",
+          matrix: null,
+        });
+        setStatus(error.message || "无法连接后端接口。", true);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    els.refreshBtn.addEventListener("click", () => {
+      loadSnapshot({ refresh: true });
+    });
+
+    els.underlyingSelect.addEventListener("change", (event) => {
+      state.selectedUnderlying = event.target.value;
+      loadSnapshot({ underlying: state.selectedUnderlying });
+    });
+
+    loadSnapshot();
+  </script>
+</body>
+</html>

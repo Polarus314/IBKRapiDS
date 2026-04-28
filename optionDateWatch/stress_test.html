@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HG / MHG 压力测试</title>
+  <style>
+    :root {
+      --bg: #070d16;
+      --panel: #0f1726;
+      --panel-2: #121d2f;
+      --line: #233248;
+      --line-2: #1b293d;
+      --text: #e7edf8;
+      --text-dim: #8ea2c6;
+      --accent: #4bc3ff;
+      --accent-2: #f4c86a;
+      --green: #25d088;
+      --red: #ff6a78;
+      --warn: #ffc85b;
+      --shadow: 0 28px 70px rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      color: var(--text);
+      font-family: "Avenir Next", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+      background:
+        radial-gradient(circle at 12% 0%, rgba(75, 195, 255, 0.07), transparent 34%),
+        radial-gradient(circle at 95% 12%, rgba(255, 188, 101, 0.08), transparent 28%),
+        linear-gradient(165deg, #060b13, #0a1220 46%, #0a1322);
+      min-height: 100vh;
+    }
+
+    .page {
+      width: min(1920px, calc(100vw - 24px));
+      margin: 12px auto;
+      display: grid;
+      grid-template-rows: auto auto auto auto;
+      gap: 10px;
+    }
+
+    .panel {
+      background: linear-gradient(165deg, rgba(16, 26, 42, 0.93), rgba(12, 20, 33, 0.94));
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .toolbar {
+      padding: 12px 14px;
+      display: grid;
+      grid-template-columns: repeat(7, minmax(120px, 1fr)) auto auto;
+      gap: 8px;
+      align-items: end;
+      border-bottom: 1px solid var(--line);
+      background: linear-gradient(180deg, rgba(20, 32, 51, 0.95), rgba(14, 24, 38, 0.9));
+    }
+
+    .toolbar label {
+      display: block;
+      font-size: 11px;
+      color: var(--text-dim);
+      margin-bottom: 4px;
+      letter-spacing: 0.02em;
+    }
+
+    select,
+    input,
+    button {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid #2a3d58;
+      background: #101a2c;
+      color: var(--text);
+      padding: 8px 10px;
+      font-size: 13px;
+      outline: none;
+    }
+
+    input:focus,
+    select:focus {
+      border-color: #3f5e87;
+      box-shadow: 0 0 0 2px rgba(75, 195, 255, 0.16);
+    }
+
+    button {
+      cursor: pointer;
+      font-weight: 700;
+      border-color: #356189;
+      background: linear-gradient(135deg, #14314c, #1f4a71);
+    }
+
+    button.secondary {
+      border-color: #4f5a71;
+      background: linear-gradient(135deg, #1a2639, #202c42);
+    }
+
+    .title-row {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .title {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+    }
+
+    .tiny {
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+      padding: 10px 14px 14px;
+    }
+
+    .card {
+      border: 1px solid var(--line-2);
+      background: rgba(255, 255, 255, 0.02);
+      border-radius: 10px;
+      padding: 9px 10px;
+    }
+
+    .card b {
+      display: block;
+      margin-top: 4px;
+      font-size: 16px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .matrix-wrap {
+      overflow: auto;
+      border-top: 1px solid var(--line);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 1200px;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    th,
+    td {
+      border: 1px solid #1f2f46;
+      padding: 7px 8px;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: #132136;
+      color: #b7c8e6;
+      font-size: 11px;
+    }
+
+    th:first-child,
+    td:first-child {
+      position: sticky;
+      left: 0;
+      z-index: 1;
+      text-align: left;
+      background: #101a2a;
+    }
+
+    tr.block-head td {
+      background: #0f243c;
+      color: #d7e9ff;
+      font-weight: 700;
+    }
+
+    tr.metric-row td:first-child {
+      color: #b1c3e0;
+      font-weight: 600;
+    }
+
+    .pos {
+      color: var(--green);
+    }
+
+    .neg {
+      color: var(--red);
+    }
+
+    .neutral {
+      color: #cad7ee;
+    }
+
+    .warn {
+      color: var(--warn);
+    }
+
+    .positions-wrap {
+      padding: 10px 14px 14px;
+      border-top: 1px solid var(--line);
+    }
+
+    .positions-wrap table {
+      min-width: 920px;
+    }
+
+    .warnings {
+      padding: 8px 14px 14px;
+      color: var(--warn);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    @media (max-width: 1360px) {
+      .toolbar {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+      .cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="panel">
+      <div class="toolbar">
+        <div>
+          <label>标的范围</label>
+          <select id="symbolScope">
+            <option value="ALL">HG + MHG</option>
+            <option value="HG">仅 HG</option>
+            <option value="MHG">仅 MHG</option>
+          </select>
+        </div>
+        <div>
+          <label>最小变动(%)</label>
+          <input id="moveMin" type="number" step="0.5" value="-30">
+        </div>
+        <div>
+          <label>最大变动(%)</label>
+          <input id="moveMax" type="number" step="0.5" value="30">
+        </div>
+        <div>
+          <label>步长(%)</label>
+          <input id="moveStep" type="number" step="0.5" value="3">
+        </div>
+        <div>
+          <label>保证金系数(%)</label>
+          <input id="marginRate" type="number" step="0.5" value="12">
+        </div>
+        <div>
+          <label>动作</label>
+          <button id="runBtn">计算压力测试</button>
+        </div>
+        <div>
+          <label>动作</label>
+          <button class="secondary" id="refreshBtn">强制刷新</button>
+        </div>
+      </div>
+
+      <div class="title-row">
+        <div class="title">HG / MHG 情景压力测试</div>
+        <div class="tiny" id="statusText">等待加载...</div>
+      </div>
+
+      <div class="cards" id="summaryCards"></div>
+    </section>
+
+    <section class="panel">
+      <div class="title-row">
+        <div class="title" style="font-size:15px;">情景矩阵（按价格变动列）</div>
+        <div class="tiny">核心指标：盈亏额、维持保证金率、维持保证金</div>
+      </div>
+      <div class="matrix-wrap">
+        <table id="matrixTable">
+          <thead id="matrixHead"></thead>
+          <tbody id="matrixBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="title-row">
+        <div class="title" style="font-size:15px;">HG / MHG 相关持仓明细</div>
+        <div class="tiny" id="positionCountText">--</div>
+      </div>
+      <div class="positions-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>账户</th>
+              <th>标的</th>
+              <th>类型</th>
+              <th>方向</th>
+              <th>行权价</th>
+              <th>到期</th>
+              <th>数量</th>
+              <th>乘数</th>
+              <th>最新价</th>
+              <th>本地合约</th>
+            </tr>
+          </thead>
+          <tbody id="positionsBody"></tbody>
+        </table>
+      </div>
+      <div class="warnings" id="warningsBox"></div>
+    </section>
+  </main>
+
+  <script>
+    const API_BASE = window.location.protocol === "file:" ? "http://127.0.0.1:8080" : "";
+    const API_URL = `${API_BASE}/api/stress-test`;
+
+    const els = {
+      symbolScope: document.getElementById("symbolScope"),
+      moveMin: document.getElementById("moveMin"),
+      moveMax: document.getElementById("moveMax"),
+      moveStep: document.getElementById("moveStep"),
+      marginRate: document.getElementById("marginRate"),
+      runBtn: document.getElementById("runBtn"),
+      refreshBtn: document.getElementById("refreshBtn"),
+      statusText: document.getElementById("statusText"),
+      summaryCards: document.getElementById("summaryCards"),
+      matrixHead: document.getElementById("matrixHead"),
+      matrixBody: document.getElementById("matrixBody"),
+      positionsBody: document.getElementById("positionsBody"),
+      positionCountText: document.getElementById("positionCountText"),
+      warningsBox: document.getElementById("warningsBox"),
+    };
+
+    const state = {
+      payload: null,
+      loading: false,
+    };
+
+    function fmt(value, digits = 2) {
+      const num = Number(value);
+      if (!Number.isFinite(num)) return "--";
+      return new Intl.NumberFormat("zh-CN", { maximumFractionDigits: digits }).format(num);
+    }
+
+    function fmtSigned(value, digits = 2) {
+      const num = Number(value);
+      if (!Number.isFinite(num)) return "--";
+      const core = fmt(num, digits);
+      return num > 0 ? `+${core}` : core;
+    }
+
+    function clsBySign(value) {
+      const num = Number(value);
+      if (!Number.isFinite(num) || num === 0) return "neutral";
+      return num > 0 ? "pos" : "neg";
+    }
+
+    function setStatus(text, isWarn = false) {
+      els.statusText.textContent = text;
+      els.statusText.className = `tiny${isWarn ? " warn" : ""}`;
+    }
+
+    function setLoading(loading) {
+      state.loading = loading;
+      els.runBtn.disabled = loading;
+      els.refreshBtn.disabled = loading;
+    }
+
+    function buildParams(refresh = false) {
+      const params = new URLSearchParams();
+      params.set("symbolScope", els.symbolScope.value || "ALL");
+      params.set("moveMin", els.moveMin.value || "-30");
+      params.set("moveMax", els.moveMax.value || "30");
+      params.set("step", els.moveStep.value || "3");
+      params.set("marginRate", els.marginRate.value || "12");
+      if (refresh) params.set("refresh", "1");
+      return params;
+    }
+
+    function makeSummaryCard(title, value, extra = "") {
+      const card = document.createElement("div");
+      card.className = "card";
+      const t = document.createElement("div");
+      t.className = "tiny";
+      t.textContent = title;
+      const v = document.createElement("b");
+      v.textContent = value;
+      card.appendChild(t);
+      card.appendChild(v);
+      if (extra) {
+        const e = document.createElement("div");
+        e.className = "tiny";
+        e.style.marginTop = "4px";
+        e.textContent = extra;
+        card.appendChild(e);
+      }
+      return card;
+    }
+
+    function renderSummary() {
+      const p = state.payload || {};
+      const total = p.total || {};
+      const basePrices = p.base_prices || {};
+      els.summaryCards.innerHTML = "";
+      els.summaryCards.appendChild(
+        makeSummaryCard("更新时间", p.fetched_at || "--", `账户数 ${Array.isArray(p.accounts) ? p.accounts.length : 0}`)
+      );
+      els.summaryCards.appendChild(
+        makeSummaryCard(
+          "总维持保证金率(基线)",
+          total.base_maint_margin_rate_pct == null ? "--" : `${fmt(total.base_maint_margin_rate_pct, 2)}%`,
+          `保证金系数 ${fmt(p.margin_proxy_rate_pct, 2)}%`
+        )
+      );
+      els.summaryCards.appendChild(
+        makeSummaryCard("总净值(基线)", fmt(total.base_net_liq, 2), `维持保证金 ${fmt(total.base_maint_margin_req, 2)}`)
+      );
+      els.summaryCards.appendChild(
+        makeSummaryCard("HG 基准价", fmt(basePrices.HG, 6), "来自持仓或连续合约快照")
+      );
+      els.summaryCards.appendChild(
+        makeSummaryCard("MHG 基准价", fmt(basePrices.MHG, 6), "来自持仓或连续合约快照")
+      );
+    }
+
+    function renderMatrix() {
+      const payload = state.payload || {};
+      const moveGrid = Array.isArray(payload.move_grid_pct) ? payload.move_grid_pct : [];
+      const accounts = Array.isArray(payload.accounts) ? payload.accounts : [];
+      const total = payload.total || {};
+      const totalScenarios = Array.isArray(total.scenarios) ? total.scenarios : [];
+
+      els.matrixHead.innerHTML = "";
+      els.matrixBody.innerHTML = "";
+
+      const headRow = document.createElement("tr");
+      const metricHead = document.createElement("th");
+      metricHead.textContent = "指标 / 价格变动";
+      headRow.appendChild(metricHead);
+      moveGrid.forEach((move) => {
+        const th = document.createElement("th");
+        th.textContent = `${fmtSigned(move, 2)}%`;
+        headRow.appendChild(th);
+      });
+      els.matrixHead.appendChild(headRow);
+
+      function appendBlock(title, scenarios) {
+        const blockHead = document.createElement("tr");
+        blockHead.className = "block-head";
+        const td = document.createElement("td");
+        td.colSpan = moveGrid.length + 1;
+        td.textContent = title;
+        blockHead.appendChild(td);
+        els.matrixBody.appendChild(blockHead);
+
+        const rowPnl = document.createElement("tr");
+        rowPnl.className = "metric-row";
+        const rowRate = document.createElement("tr");
+        rowRate.className = "metric-row";
+        const rowMaint = document.createElement("tr");
+        rowMaint.className = "metric-row";
+
+        const l1 = document.createElement("td");
+        l1.textContent = "盈亏额";
+        const l2 = document.createElement("td");
+        l2.textContent = "维持保证金率";
+        const l3 = document.createElement("td");
+        l3.textContent = "维持保证金";
+        rowPnl.appendChild(l1);
+        rowRate.appendChild(l2);
+        rowMaint.appendChild(l3);
+
+        scenarios.forEach((item) => {
+          const tdPnl = document.createElement("td");
+          tdPnl.textContent = fmtSigned(item.pnl, 2);
+          tdPnl.className = clsBySign(item.pnl);
+
+          const tdRate = document.createElement("td");
+          tdRate.textContent = item.maint_margin_rate_pct == null ? "--" : `${fmt(item.maint_margin_rate_pct, 2)}%`;
+          tdRate.className = clsBySign(-(item.maint_margin_rate_pct || 0));
+
+          const tdMaint = document.createElement("td");
+          tdMaint.textContent = fmt(item.maint_margin_req, 2);
+          tdMaint.className = "neutral";
+
+          rowPnl.appendChild(tdPnl);
+          rowRate.appendChild(tdRate);
+          rowMaint.appendChild(tdMaint);
+        });
+
+        els.matrixBody.appendChild(rowPnl);
+        els.matrixBody.appendChild(rowRate);
+        els.matrixBody.appendChild(rowMaint);
+      }
+
+      appendBlock(
+        `总体账户（持仓 ${total.position_count || 0}，期货 ${total.futures_count || 0}，期货期权 ${total.options_count || 0}）`,
+        totalScenarios
+      );
+
+      accounts.forEach((account) => {
+        appendBlock(
+          `子账户 ${account.account}（持仓 ${account.position_count}，基线维持保证金率 ${account.base_maint_margin_rate_pct == null ? "--" : fmt(account.base_maint_margin_rate_pct, 2) + "%"})`,
+          Array.isArray(account.scenarios) ? account.scenarios : []
+        );
+      });
+    }
+
+    function renderPositions() {
+      const positions = Array.isArray(state.payload?.positions) ? state.payload.positions : [];
+      els.positionsBody.innerHTML = "";
+      if (!positions.length) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 10;
+        td.textContent = "当前筛选下没有 HG/MHG 相关期货或期货期权持仓。";
+        td.className = "tiny";
+        tr.appendChild(td);
+        els.positionsBody.appendChild(tr);
+      } else {
+        positions.forEach((item) => {
+          const tr = document.createElement("tr");
+          const cells = [
+            item.account,
+            item.symbol,
+            item.sec_type,
+            item.right || "-",
+            item.strike == null ? "-" : fmt(item.strike, 4),
+            item.expiry || "-",
+            fmt(item.quantity, 4),
+            fmt(item.multiplier, 4),
+            fmt(item.mark_price, 6),
+            item.local_symbol || "-",
+          ];
+          cells.forEach((value) => {
+            const td = document.createElement("td");
+            td.textContent = value;
+            tr.appendChild(td);
+          });
+          els.positionsBody.appendChild(tr);
+        });
+      }
+      els.positionCountText.textContent = `持仓条数 ${positions.length}`;
+    }
+
+    function renderWarnings() {
+      const notices = Array.isArray(state.payload?.notices) ? state.payload.notices : [];
+      const warnings = Array.isArray(state.payload?.warnings) ? state.payload.warnings : [];
+      const lines = [];
+      if (state.payload?.assumptions?.margin_model) lines.push(`模型说明: ${state.payload.assumptions.margin_model}`);
+      if (state.payload?.assumptions?.option_model) lines.push(`期权定价: ${state.payload.assumptions.option_model}`);
+      notices.forEach((n) => lines.push(`提示: ${n}`));
+      warnings.forEach((w) => lines.push(`IBKR: ${w}`));
+      els.warningsBox.innerHTML = lines.map((line) => `<div>${line}</div>`).join("");
+    }
+
+    function renderAll() {
+      renderSummary();
+      renderMatrix();
+      renderPositions();
+      renderWarnings();
+    }
+
+    async function loadStressTest(refresh = false) {
+      setLoading(true);
+      setStatus(refresh ? "正在强制刷新并重算压力测试..." : "正在计算压力测试...");
+      try {
+        const params = buildParams(refresh);
+        const resp = await fetch(`${API_URL}?${params.toString()}`, { cache: "no-store" });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.error || "压力测试接口调用失败");
+        state.payload = data;
+        renderAll();
+        setStatus(`计算完成，时间 ${data.fetched_at || "--"}，场景数 ${Array.isArray(data.move_grid_pct) ? data.move_grid_pct.length : 0}`);
+      } catch (err) {
+        setStatus(err.message || "压力测试失败", true);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    els.runBtn.addEventListener("click", () => loadStressTest(false));
+    els.refreshBtn.addEventListener("click", () => loadStressTest(true));
+
+    loadStressTest(false);
+  </script>
+</body>
+</html>

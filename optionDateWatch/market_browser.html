@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IBKR 行情浏览</title>
+  <style>
+    :root {
+      --bg-0: #070d17;
+      --bg-1: #0d1523;
+      --panel: rgba(14, 24, 38, 0.88);
+      --panel-border: rgba(121, 140, 176, 0.16);
+      --text: #edf4ff;
+      --text-dim: #93a5c5;
+      --green: #1bd490;
+      --red: #ff5a6f;
+      --accent: #ffcc7a;
+      --line-grid: rgba(126, 150, 188, 0.12);
+      --line-main: #ff5470;
+      --line-ma: #ffb14b;
+      --shadow: 0 24px 70px rgba(0, 0, 0, 0.38);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      color: var(--text);
+      font-family: "Avenir Next", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+      background:
+        radial-gradient(circle at 12% 0%, rgba(255, 123, 146, 0.08), transparent 32%),
+        radial-gradient(circle at 92% 8%, rgba(98, 188, 255, 0.08), transparent 26%),
+        linear-gradient(160deg, var(--bg-0), var(--bg-1));
+      min-height: 100vh;
+    }
+
+    .shell {
+      width: min(1860px, calc(100vw - 20px));
+      margin: 10px auto;
+      display: grid;
+      grid-template-columns: 280px minmax(0, 1fr) 330px;
+      gap: 10px;
+      min-height: calc(100vh - 20px);
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+      overflow: hidden;
+    }
+
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 14px 12px;
+      border-bottom: 1px solid rgba(121, 140, 176, 0.12);
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 16px;
+      letter-spacing: 0.01em;
+    }
+
+    .tiny {
+      color: var(--text-dim);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .watch-wrap {
+      display: grid;
+      grid-template-rows: auto auto minmax(0, 1fr);
+      min-height: 0;
+    }
+
+    .asset-filter,
+    .timeframe-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip-btn {
+      border: 1px solid rgba(132, 152, 187, 0.22);
+      color: var(--text-dim);
+      background: rgba(255, 255, 255, 0.02);
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .chip-btn.active {
+      color: #101727;
+      border-color: rgba(255, 204, 122, 0.66);
+      background: linear-gradient(135deg, #ffdca2, #ffbf62);
+      font-weight: 700;
+    }
+
+    .search {
+      width: 100%;
+      margin: 10px 14px 8px;
+      padding: 10px 12px;
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text);
+      border: 1px solid rgba(125, 145, 181, 0.22);
+      border-radius: 12px;
+      outline: none;
+    }
+
+    .watch-list {
+      overflow: auto;
+      padding: 0 6px 8px;
+    }
+
+    .watch-item {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px;
+      margin: 6px;
+      padding: 10px 11px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      background: rgba(255, 255, 255, 0.02);
+      cursor: pointer;
+    }
+
+    .watch-item:hover {
+      border-color: rgba(140, 164, 205, 0.24);
+      background: rgba(255, 255, 255, 0.045);
+    }
+
+    .watch-item.active {
+      border-color: rgba(255, 204, 122, 0.5);
+      background: rgba(255, 204, 122, 0.12);
+    }
+
+    .watch-symbol {
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .watch-sub {
+      margin-top: 3px;
+      color: var(--text-dim);
+      font-size: 11px;
+      line-height: 1.3;
+    }
+
+    .watch-price {
+      text-align: right;
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pos {
+      color: var(--green);
+    }
+
+    .neg {
+      color: var(--red);
+    }
+
+    .center-wrap {
+      display: grid;
+      grid-template-rows: auto auto minmax(0, 1fr);
+      min-height: 0;
+    }
+
+    .hero {
+      padding: 14px 16px 10px;
+      border-bottom: 1px solid rgba(121, 140, 176, 0.12);
+    }
+
+    .symbol-line {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: baseline;
+    }
+
+    .symbol-main {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+    }
+
+    .symbol-price {
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .meta-line {
+      margin-top: 7px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      color: var(--text-dim);
+      font-size: 12px;
+    }
+
+    .timeframe-wrap {
+      padding: 10px 12px;
+      border-bottom: 1px solid rgba(121, 140, 176, 0.12);
+    }
+
+    .chart-wrap {
+      min-height: 0;
+      padding: 10px;
+      display: grid;
+      grid-template-rows: minmax(0, 1fr) auto;
+      gap: 8px;
+    }
+
+    .chart-stage {
+      border-radius: 12px;
+      border: 1px solid rgba(121, 140, 176, 0.18);
+      background: linear-gradient(180deg, rgba(11, 18, 29, 0.94), rgba(9, 15, 25, 0.96));
+      min-height: 420px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .chart-empty {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-dim);
+      font-size: 14px;
+      background: rgba(7, 12, 20, 0.75);
+    }
+
+    .chart-empty.show {
+      display: flex;
+    }
+
+    .status-bar {
+      font-size: 12px;
+      color: var(--text-dim);
+      padding: 0 4px 4px;
+    }
+
+    .right-wrap {
+      display: grid;
+      grid-template-rows: auto auto minmax(0, 1fr) auto;
+      min-height: 0;
+    }
+
+    .quote-box {
+      padding: 14px;
+      border-bottom: 1px solid rgba(121, 140, 176, 0.12);
+    }
+
+    .quote-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .quote-price {
+      font-size: 36px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.04em;
+    }
+
+    .quote-change {
+      font-size: 15px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .basic-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      padding: 12px 14px 10px;
+      border-bottom: 1px solid rgba(121, 140, 176, 0.12);
+    }
+
+    .kv {
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(121, 140, 176, 0.12);
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .kv kbd {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--text-dim);
+      font-size: 11px;
+      font-family: inherit;
+      padding: 0;
+      background: transparent;
+    }
+
+    .kv b {
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .book-wrap {
+      min-height: 0;
+      display: grid;
+      grid-template-rows: auto auto minmax(0, 1fr);
+    }
+
+    .book-head {
+      padding: 10px 14px;
+      border-bottom: 1px solid rgba(121, 140, 176, 0.12);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .imbalance {
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      overflow: hidden;
+      margin: 0 14px 8px;
+      position: relative;
+    }
+
+    .imbalance > i {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      background: linear-gradient(90deg, #1cd492, #2de2a0);
+    }
+
+    .book-table {
+      overflow: auto;
+      padding: 0 8px 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    th,
+    td {
+      text-align: right;
+      padding: 7px 8px;
+      border-bottom: 1px solid rgba(121, 140, 176, 0.12);
+    }
+
+    th {
+      color: var(--text-dim);
+      font-weight: 600;
+      font-size: 11px;
+      position: sticky;
+      top: 0;
+      background: rgba(14, 24, 38, 0.97);
+    }
+
+    .trade-wrap {
+      max-height: 180px;
+      overflow: auto;
+      border-top: 1px solid rgba(121, 140, 176, 0.12);
+      padding: 8px;
+    }
+
+    .trade-item {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 8px;
+      padding: 7px 8px;
+      border-radius: 9px;
+      margin-bottom: 4px;
+      background: rgba(255, 255, 255, 0.03);
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .footer {
+      padding: 10px 14px;
+      border-top: 1px solid rgba(121, 140, 176, 0.14);
+      color: var(--text-dim);
+      font-size: 11px;
+      line-height: 1.45;
+    }
+
+    @media (max-width: 1500px) {
+      .shell {
+        grid-template-columns: 250px minmax(0, 1fr) 300px;
+      }
+    }
+
+    @media (max-width: 1180px) {
+      .shell {
+        grid-template-columns: 1fr;
+        min-height: auto;
+      }
+
+      .watch-wrap,
+      .center-wrap,
+      .right-wrap {
+        min-height: 420px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <section class="panel watch-wrap">
+      <header class="panel-head">
+        <h2 class="panel-title">自选列表</h2>
+        <button class="chip-btn" id="refreshWatchlistBtn">刷新</button>
+      </header>
+      <div style="padding: 10px 14px 2px;">
+        <div class="asset-filter" id="assetFilterGroup"></div>
+      </div>
+      <input class="search" id="watchSearchInput" placeholder="搜索标的 / 名称">
+      <div class="watch-list" id="watchList"></div>
+    </section>
+
+    <section class="panel center-wrap">
+      <div class="hero">
+        <div class="symbol-line">
+          <span class="symbol-main" id="symbolMain">--</span>
+          <span class="symbol-price" id="symbolPrice">--</span>
+          <span class="quote-change" id="symbolChange">--</span>
+        </div>
+        <div class="meta-line" id="symbolMeta"></div>
+      </div>
+      <div class="timeframe-wrap">
+        <div class="timeframe-bar" id="timeframeGroup"></div>
+      </div>
+      <div class="chart-wrap">
+        <div class="chart-stage">
+          <canvas id="chartCanvas"></canvas>
+          <div class="chart-empty" id="chartEmpty">当前周期无可用行情数据</div>
+        </div>
+        <div class="status-bar" id="statusBar">正在连接 IBKR 行情接口...</div>
+      </div>
+    </section>
+
+    <section class="panel right-wrap">
+      <div class="quote-box">
+        <div class="quote-top">
+          <div>
+            <div class="tiny" id="rightSymbol">--</div>
+            <div class="quote-price" id="rightPrice">--</div>
+          </div>
+          <div class="quote-change" id="rightChange">--</div>
+        </div>
+      </div>
+
+      <div class="basic-grid" id="basicGrid"></div>
+
+      <div class="book-wrap">
+        <div class="book-head">
+          <span>订单簿 / 盘口</span>
+          <span class="tiny" id="bookRatioText">买盘 -- / 卖盘 --</span>
+        </div>
+        <div class="imbalance"><i id="imbalanceBar" style="width:50%"></i></div>
+        <div class="book-table">
+          <table>
+            <thead>
+              <tr>
+                <th style="text-align:left">买量</th>
+                <th style="text-align:left">买价</th>
+                <th>卖价</th>
+                <th>卖量</th>
+              </tr>
+            </thead>
+            <tbody id="orderBookBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="trade-wrap" id="tradeTape"></div>
+      <div class="footer" id="footerMeta">--</div>
+    </section>
+  </main>
+
+  <script>
+    const API_BASE = window.location.protocol === "file:" ? "http://127.0.0.1:8080" : "";
+    const API_URL = `${API_BASE}/api/market-browser`;
+    const ASSET_FILTERS = [
+      { id: "all", label: "全部" },
+      { id: "stock", label: "股票" },
+      { id: "etf", label: "ETF" },
+      { id: "futures", label: "期货" },
+    ];
+
+    const state = {
+      loading: false,
+      payload: null,
+      selected: null,
+      timeframe: "1d",
+      assetFilter: "all",
+      search: "",
+    };
+
+    const els = {
+      refreshWatchlistBtn: document.getElementById("refreshWatchlistBtn"),
+      assetFilterGroup: document.getElementById("assetFilterGroup"),
+      watchSearchInput: document.getElementById("watchSearchInput"),
+      watchList: document.getElementById("watchList"),
+      symbolMain: document.getElementById("symbolMain"),
+      symbolPrice: document.getElementById("symbolPrice"),
+      symbolChange: document.getElementById("symbolChange"),
+      symbolMeta: document.getElementById("symbolMeta"),
+      timeframeGroup: document.getElementById("timeframeGroup"),
+      chartCanvas: document.getElementById("chartCanvas"),
+      chartEmpty: document.getElementById("chartEmpty"),
+      statusBar: document.getElementById("statusBar"),
+      rightSymbol: document.getElementById("rightSymbol"),
+      rightPrice: document.getElementById("rightPrice"),
+      rightChange: document.getElementById("rightChange"),
+      basicGrid: document.getElementById("basicGrid"),
+      orderBookBody: document.getElementById("orderBookBody"),
+      bookRatioText: document.getElementById("bookRatioText"),
+      imbalanceBar: document.getElementById("imbalanceBar"),
+      tradeTape: document.getElementById("tradeTape"),
+      footerMeta: document.getElementById("footerMeta"),
+    };
+
+    function fmt(value, max = 2) {
+      const num = Number(value);
+      if (!Number.isFinite(num)) return "--";
+      return new Intl.NumberFormat("zh-CN", { maximumFractionDigits: max }).format(num);
+    }
+
+    function fmtSigned(value, max = 2) {
+      const num = Number(value);
+      if (!Number.isFinite(num)) return "--";
+      const s = fmt(num, max);
+      return num > 0 ? `+${s}` : s;
+    }
+
+    function clsBySign(value) {
+      const num = Number(value);
+      if (!Number.isFinite(num) || num === 0) return "";
+      return num > 0 ? "pos" : "neg";
+    }
+
+    function setStatus(text, isError = false) {
+      els.statusBar.textContent = text;
+      els.statusBar.classList.toggle("neg", isError);
+    }
+
+    function setLoading(loading) {
+      state.loading = loading;
+      els.refreshWatchlistBtn.disabled = loading;
+    }
+
+    function selectedQueryParams() {
+      const selected = state.selected || {};
+      const params = new URLSearchParams();
+      params.set("timeframe", state.timeframe || "1d");
+      if (selected.symbol) params.set("symbol", selected.symbol);
+      if (selected.sec_type) params.set("secType", selected.sec_type);
+      if (selected.exchange) params.set("exchange", selected.exchange);
+      if (selected.currency) params.set("currency", selected.currency);
+      if (selected.asset_class) params.set("assetClass", selected.asset_class);
+      if (selected.expiry) params.set("expiry", selected.expiry);
+      if (selected.primary_exchange) params.set("primaryExchange", selected.primary_exchange);
+      return params;
+    }
+
+    function buildChipBtn(text, active, onClick) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `chip-btn${active ? " active" : ""}`;
+      btn.textContent = text;
+      btn.addEventListener("click", onClick);
+      return btn;
+    }
+
+    function renderAssetFilters() {
+      els.assetFilterGroup.innerHTML = "";
+      ASSET_FILTERS.forEach((item) => {
+        els.assetFilterGroup.appendChild(
+          buildChipBtn(item.label, state.assetFilter === item.id, () => {
+            state.assetFilter = item.id;
+            renderAssetFilters();
+            renderWatchlist();
+          })
+        );
+      });
+    }
+
+    function normalizeWatchlistForRender() {
+      const list = Array.isArray(state.payload?.watchlist) ? state.payload.watchlist : [];
+      const keyword = state.search.trim().toLowerCase();
+      return list.filter((item) => {
+        if (state.assetFilter !== "all" && item.asset_class !== state.assetFilter) return false;
+        if (!keyword) return true;
+        const text = `${item.symbol || ""} ${item.label || ""}`.toLowerCase();
+        return text.includes(keyword);
+      });
+    }
+
+    function renderWatchlist() {
+      els.watchList.innerHTML = "";
+      const items = normalizeWatchlistForRender();
+      if (!items.length) {
+        const div = document.createElement("div");
+        div.className = "tiny";
+        div.style.padding = "14px";
+        div.textContent = "当前筛选条件下没有标的。";
+        els.watchList.appendChild(div);
+        return;
+      }
+
+      items.forEach((item) => {
+        const row = document.createElement("article");
+        row.className = `watch-item${item.is_selected ? " active" : ""}`;
+        row.addEventListener("click", () => {
+          state.selected = item;
+          loadMarketBrowserData({ refresh: false });
+        });
+
+        const left = document.createElement("div");
+        const symbol = document.createElement("div");
+        symbol.className = "watch-symbol";
+        symbol.textContent = item.symbol;
+        const sub = document.createElement("div");
+        sub.className = "watch-sub";
+        sub.textContent = `${item.label || item.symbol} · ${item.asset_class || item.sec_type}`;
+        left.appendChild(symbol);
+        left.appendChild(sub);
+
+        const right = document.createElement("div");
+        const p = document.createElement("div");
+        p.className = "watch-price";
+        p.textContent = fmt(item.last, 4);
+        const c = document.createElement("div");
+        c.className = `watch-price ${clsBySign(item.change_pct)}`;
+        c.textContent = `${fmtSigned(item.change_pct, 2)}%`;
+        right.appendChild(p);
+        right.appendChild(c);
+
+        row.appendChild(left);
+        row.appendChild(right);
+        els.watchList.appendChild(row);
+      });
+    }
+
+    function renderTimeframes() {
+      els.timeframeGroup.innerHTML = "";
+      const options = Array.isArray(state.payload?.timeframe_options) ? state.payload.timeframe_options : [];
+      options.forEach((item) => {
+        els.timeframeGroup.appendChild(
+          buildChipBtn(item.label || item.id, state.timeframe === item.id, () => {
+            state.timeframe = item.id;
+            renderTimeframes();
+            loadMarketBrowserData({ refresh: false });
+          })
+        );
+      });
+    }
+
+    function renderHeader() {
+      const selected = state.payload?.selected || {};
+      const quote = state.payload?.quote || {};
+      const last = quote.last;
+      const change = quote.change;
+      const changePct = quote.change_pct;
+
+      els.symbolMain.textContent = `${selected.symbol || "--"}  ${selected.label || ""}`;
+      els.symbolPrice.textContent = fmt(last, 4);
+      els.symbolPrice.className = `symbol-price ${clsBySign(change)}`;
+      els.symbolChange.textContent = `${fmtSigned(change, 4)}  ${fmtSigned(changePct, 2)}%`;
+      els.symbolChange.className = `quote-change ${clsBySign(change)}`;
+
+      els.symbolMeta.innerHTML = "";
+      const metaParts = [
+        `类型 ${selected.asset_class || selected.sec_type || "--"}`,
+        `交易所 ${selected.exchange || "--"}`,
+        `币种 ${selected.currency || "--"}`,
+        `周期 ${state.timeframe.toUpperCase()}`,
+      ];
+      metaParts.forEach((text) => {
+        const span = document.createElement("span");
+        span.textContent = text;
+        els.symbolMeta.appendChild(span);
+      });
+    }
+
+    function renderRightQuote() {
+      const selected = state.payload?.selected || {};
+      const quote = state.payload?.quote || {};
+      els.rightSymbol.textContent = `${selected.symbol || "--"} · ${selected.label || "--"}`;
+      els.rightPrice.textContent = fmt(quote.last, 4);
+      els.rightPrice.className = `quote-price ${clsBySign(quote.change)}`;
+      els.rightChange.textContent = `${fmtSigned(quote.change, 4)} / ${fmtSigned(quote.change_pct, 2)}%`;
+      els.rightChange.className = `quote-change ${clsBySign(quote.change)}`;
+    }
+
+    function renderBasicData() {
+      const basic = state.payload?.basic_data || {};
+      const rows = [
+        ["今开", fmt(basic.open, 4)],
+        ["最高", fmt(basic.high, 4)],
+        ["最低", fmt(basic.low, 4)],
+        ["昨收", fmt(basic.prev_close, 4)],
+        ["成交量", fmt(basic.volume, 0)],
+        ["振幅", basic.amplitude_pct == null ? "--" : `${fmtSigned(basic.amplitude_pct, 2)}%`],
+      ];
+      els.basicGrid.innerHTML = "";
+      rows.forEach(([k, v]) => {
+        const box = document.createElement("div");
+        box.className = "kv";
+        const label = document.createElement("kbd");
+        label.textContent = k;
+        const val = document.createElement("b");
+        val.textContent = v;
+        val.className = clsBySign(basic.amplitude_pct && k === "振幅" ? basic.amplitude_pct : 0);
+        box.appendChild(label);
+        box.appendChild(val);
+        els.basicGrid.appendChild(box);
+      });
+    }
+
+    function renderOrderBook() {
+      const book = state.payload?.order_book || {};
+      const bids = Array.isArray(book.bids) ? book.bids : [];
+      const asks = Array.isArray(book.asks) ? book.asks : [];
+      const maxRows = Math.max(bids.length, asks.length, 8);
+
+      els.orderBookBody.innerHTML = "";
+      for (let i = 0; i < maxRows; i += 1) {
+        const bid = bids[i] || {};
+        const ask = asks[i] || {};
+        const tr = document.createElement("tr");
+        const cells = [
+          fmt(bid.size, 0),
+          fmt(bid.price, 4),
+          fmt(ask.price, 4),
+          fmt(ask.size, 0),
+        ];
+        cells.forEach((text, idx) => {
+          const td = document.createElement("td");
+          td.textContent = text;
+          if (idx < 2) {
+            td.style.textAlign = "left";
+            if (idx === 1) td.className = "pos";
+          } else if (idx === 2) {
+            td.className = "neg";
+          }
+          tr.appendChild(td);
+        });
+        els.orderBookBody.appendChild(tr);
+      }
+
+      const bidRatio = Number(book.bid_ratio);
+      const askRatio = Number(book.ask_ratio);
+      const bidText = Number.isFinite(bidRatio) ? `${fmt(bidRatio, 2)}%` : "--";
+      const askText = Number.isFinite(askRatio) ? `${fmt(askRatio, 2)}%` : "--";
+      els.bookRatioText.textContent = `买盘 ${bidText} / 卖盘 ${askText}`;
+      els.imbalanceBar.style.width = Number.isFinite(bidRatio) ? `${Math.max(0, Math.min(100, bidRatio))}%` : "50%";
+    }
+
+    function renderTrades() {
+      const trades = Array.isArray(state.payload?.recent_trades) ? state.payload.recent_trades : [];
+      els.tradeTape.innerHTML = "";
+      if (!trades.length) {
+        const p = document.createElement("div");
+        p.className = "tiny";
+        p.textContent = "暂无最近成交数据";
+        els.tradeTape.appendChild(p);
+        return;
+      }
+
+      trades.forEach((item) => {
+        const row = document.createElement("div");
+        row.className = "trade-item";
+        const t = document.createElement("span");
+        t.textContent = item.time || "--";
+        const p = document.createElement("span");
+        p.textContent = fmt(item.price, 4);
+        const s = document.createElement("span");
+        s.textContent = fmt(item.size, 0);
+        row.appendChild(t);
+        row.appendChild(p);
+        row.appendChild(s);
+        els.tradeTape.appendChild(row);
+      });
+    }
+
+    function toSeriesFromChart(chart) {
+      if (!chart || !Array.isArray(chart.bars) || !chart.bars.length) return null;
+      const bars = chart.bars.map((bar) => ({
+        time: String(bar.time || ""),
+        open: Number(bar.open),
+        high: Number(bar.high),
+        low: Number(bar.low),
+        close: Number(bar.close),
+        volume: Number(bar.volume || 0),
+      })).filter((bar) => Number.isFinite(bar.close));
+      if (!bars.length) return null;
+      return bars;
+    }
+
+    function drawGrid(ctx, width, height, left, top, right, bottom, rows = 6, cols = 8) {
+      ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue("--line-grid").trim() || "rgba(126,150,188,0.12)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let r = 0; r <= rows; r += 1) {
+        const y = top + (height / rows) * r;
+        ctx.moveTo(left, y);
+        ctx.lineTo(right, y);
+      }
+      for (let c = 0; c <= cols; c += 1) {
+        const x = left + (width / cols) * c;
+        ctx.moveTo(x, top);
+        ctx.lineTo(x, bottom);
+      }
+      ctx.stroke();
+    }
+
+    function drawChart() {
+      const chart = state.payload?.chart;
+      const series = toSeriesFromChart(chart);
+      const canvas = els.chartCanvas;
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, rect.width, rect.height);
+
+      if (!series || series.length < 2) {
+        els.chartEmpty.classList.add("show");
+        return;
+      }
+      els.chartEmpty.classList.remove("show");
+
+      const pad = { l: 52, r: 20, t: 16, b: 56 };
+      const chartW = rect.width - pad.l - pad.r;
+      const chartH = rect.height - pad.t - pad.b;
+      const volumeH = Math.max(50, Math.floor(chartH * 0.18));
+      const priceH = chartH - volumeH - 10;
+      const top = pad.t;
+      const bottom = top + priceH;
+      drawGrid(ctx, chartW, priceH, pad.l, top, pad.l + chartW, bottom, 6, 8);
+
+      const lows = series.map((d) => d.low);
+      const highs = series.map((d) => d.high);
+      const minP = Math.min(...lows);
+      const maxP = Math.max(...highs);
+      const span = Math.max(maxP - minP, 1e-6);
+      const xStep = chartW / Math.max(series.length - 1, 1);
+      const yOf = (p) => bottom - ((p - minP) / span) * priceH;
+      const xOf = (i) => pad.l + i * xStep;
+
+      if ((chart?.chart_type || "line") === "line") {
+        ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue("--line-main").trim() || "#ff5470";
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        series.forEach((item, i) => {
+          const x = xOf(i);
+          const y = yOf(item.close);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      } else {
+        const candleW = Math.max(3, Math.min(16, xStep * 0.62));
+        series.forEach((item, i) => {
+          const x = xOf(i);
+          const yH = yOf(item.high);
+          const yL = yOf(item.low);
+          const yO = yOf(item.open);
+          const yC = yOf(item.close);
+          const up = item.close >= item.open;
+          const color = up ? "#14cb8a" : "#ff5a6f";
+          ctx.strokeStyle = color;
+          ctx.fillStyle = color;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(x, yH);
+          ctx.lineTo(x, yL);
+          ctx.stroke();
+          const bodyY = Math.min(yO, yC);
+          const bodyH = Math.max(1.4, Math.abs(yC - yO));
+          ctx.globalAlpha = up ? 0.9 : 0.8;
+          ctx.fillRect(x - candleW / 2, bodyY, candleW, bodyH);
+          ctx.globalAlpha = 1;
+        });
+      }
+
+      const maLength = Math.min(12, series.length);
+      if (maLength > 2) {
+        const maSeries = series.map((_, i, arr) => {
+          const start = Math.max(0, i - maLength + 1);
+          const seg = arr.slice(start, i + 1);
+          return seg.reduce((sum, cur) => sum + cur.close, 0) / seg.length;
+        });
+        ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue("--line-ma").trim() || "#ffb14b";
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        maSeries.forEach((value, i) => {
+          const x = xOf(i);
+          const y = yOf(value);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      }
+
+      const volTop = bottom + 10;
+      const volBottom = volTop + volumeH;
+      const maxVol = Math.max(...series.map((item) => item.volume), 1);
+      series.forEach((item, i) => {
+        const x = xOf(i);
+        const h = (item.volume / maxVol) * volumeH;
+        const color = item.close >= item.open ? "rgba(27,212,144,0.65)" : "rgba(255,90,111,0.65)";
+        ctx.fillStyle = color;
+        ctx.fillRect(x - 1.2, volBottom - h, 2.4, h);
+      });
+
+      ctx.fillStyle = "#8da3c7";
+      ctx.font = "11px Avenir Next, PingFang SC, sans-serif";
+      ctx.fillText(`高 ${fmt(maxP, 4)}`, pad.l + 2, top + 12);
+      ctx.fillText(`低 ${fmt(minP, 4)}`, pad.l + 2, bottom - 4);
+      ctx.fillText(`最新 ${fmt(series[series.length - 1].close, 4)}`, pad.l + chartW - 106, top + 12);
+      ctx.fillText(`量 ${fmt(maxVol, 0)}`, pad.l + chartW - 86, volBottom - 6);
+    }
+
+    function renderFooter() {
+      const fetched = state.payload?.fetched_at || "--";
+      const selected = state.payload?.selected?.symbol || "--";
+      const warnings = Array.isArray(state.payload?.warnings) ? state.payload.warnings : [];
+      els.footerMeta.textContent = `更新时间 ${fetched} · 当前 ${selected} · Warnings ${warnings.length}`;
+    }
+
+    function renderAll() {
+      renderAssetFilters();
+      renderWatchlist();
+      renderTimeframes();
+      renderHeader();
+      renderRightQuote();
+      renderBasicData();
+      renderOrderBook();
+      renderTrades();
+      renderFooter();
+      drawChart();
+    }
+
+    async function loadMarketBrowserData({ refresh = false } = {}) {
+      setLoading(true);
+      setStatus(refresh ? "正在刷新行情快照..." : "正在拉取行情数据...");
+      try {
+        const params = selectedQueryParams();
+        if (refresh) params.set("refresh", "1");
+        const resp = await fetch(`${API_URL}?${params.toString()}`, { cache: "no-store" });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.error || "行情接口返回异常");
+        state.payload = data;
+        state.timeframe = data.timeframe || state.timeframe;
+        state.selected = data.selected || state.selected;
+        renderAll();
+        setStatus(`已加载 ${data.selected?.symbol || "--"} · ${data.timeframe?.toUpperCase() || "--"} 周期`);
+      } catch (err) {
+        setStatus(err.message || "行情接口连接失败", true);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    els.refreshWatchlistBtn.addEventListener("click", () => loadMarketBrowserData({ refresh: true }));
+    els.watchSearchInput.addEventListener("input", (event) => {
+      state.search = event.target.value || "";
+      renderWatchlist();
+    });
+    window.addEventListener("resize", () => drawChart());
+
+    renderAssetFilters();
+    loadMarketBrowserData();
+  </script>
+</body>
+</html>
